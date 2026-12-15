@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Typst で計算して書く：フィボナッチ数列</title>
+<meta name="claude:search" content="Typst のソースコードを1行ずつ解説する教材サイト。フィボナッチ数列をTypstのコードで計算し、その結果を表・本文・図としてA4の紙面に流し込む方法を、ソースの各部分と実際の出力画像を並べて紹介する。青い帯の上にフィボナッチ・タイリングと黄金らせんの図、全ソースのコピー機能付き。プログラミングと組版の入門、コードリーディング教材。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1822);--ink:light-dark(#14202b,#e4ebf2);--sub:light-dark(#506070,#9fb0c0);
+--blue:#2c5f8a;--deep:light-dark(#2c5f8a,#173a57);--red:#c0392b;--line:light-dark(#dde4ea,#243444);
+--soft:light-dark(#f3f6f9,#152330);--code:#12202c;--paper:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.8 "Noto Sans JP","Hiragino Kaku Gothic ProN",system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+code,pre,.mono{font-family:"JetBrains Mono",Menlo,monospace;font-variant-ligatures:none}
+p code,li code{background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:0 .3em;font-size:.86em}
+
+/* hero */
+header{background:var(--deep);color:#fff}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,56px);align-items:center;padding-block:clamp(36px,6vw,72px)}
+.kicker{font-size:14px;opacity:.8;margin:0 0 10px}
+h1{font-size:clamp(32px,4.6vw,52px);line-height:1.12;font-weight:900;margin:0 0 18px;letter-spacing:.01em}
+.lead{font-size:17px;max-width:34em;margin:0 0 24px;opacity:.95}
+.facts{display:flex;flex-wrap:wrap;gap:10px 28px;margin:0 0 26px;padding:0;list-style:none}
+.facts b{display:block;font-size:28px;line-height:1.1;font-weight:900}
+.facts span{font-size:13px;opacity:.8}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:6px;font-weight:700;text-decoration:none;font-size:15px}
+.btn.pri{background:#fff;color:#1d4466}.btn.sec{border:1.5px solid rgba(255,255,255,.6);color:#fff}
+.btn:focus-visible,button:focus-visible,img:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.art{background:#fff;border-radius:6px;padding:14px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.art svg{display:block;width:100%;height:auto}
+.art p{margin:8px 2px 0;font-size:13px;color:#506070;line-height:1.5}
+
+/* nav */
+nav{background:var(--bg);border-bottom:1px solid var(--line)}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:5}}
+nav .scroll{display:flex;gap:4px;padding-block:8px;white-space:nowrap}
+nav a{flex:none;text-decoration:none;font-size:14px;padding:8px 12px;border-radius:5px;color:var(--sub)}
+nav a:hover{background:var(--soft);color:var(--ink)}
+
+section{padding-block:clamp(40px,6vw,72px);border-bottom:1px solid var(--line)}
+h2{font-size:clamp(26px,3.2vw,36px);line-height:1.25;margin:0 0 14px;font-weight:900}
+h3{font-size:clamp(21px,2.4vw,26px);line-height:1.35;margin:0 0 12px;font-weight:900}
+.intro{max-width:46em;color:var(--sub);margin:0 0 28px}
+
+/* idea steps */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;counter-reset:s;margin-top:8px}
+.step{padding:22px 24px;background:var(--soft);position:relative}
+.step:nth-child(2){background:light-dark(#e6eef6,#1a2c3d)}.step:nth-child(3){background:light-dark(#d6e4f1,#21384d)}
+.step b{display:block;font-size:19px;margin-bottom:6px}
+.step pre{margin:10px 0 0;font-size:13px;line-height:1.6;background:transparent;padding:0;color:var(--ink)}
+.step .n{font-size:40px;font-weight:900;color:var(--blue);line-height:1;display:block;margin-bottom:8px}
+:root[data-theme=dark] .step .n{color:#7fb3dd}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .step .n{color:#7fb3dd}}
+
+/* parts */
+.part{padding-block:clamp(36px,5vw,56px);border-bottom:1px solid var(--line)}
+.part:last-child{border-bottom:0}
+.tag{display:inline-block;background:var(--blue);color:#fff;font-weight:700;font-size:13px;padding:2px 10px;border-radius:4px;margin-bottom:10px}
+.tag i{font-style:normal;opacity:.8;margin-left:8px;font-weight:400}
+.part ul{margin:0 0 22px;padding-left:1.2em;max-width:52em}
+.part li{margin:6px 0}
+.pair{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+.pair .paper{max-width:900px}
+.label{font-size:13px;font-weight:700;color:var(--sub);margin:0 0 6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+
+/* code */
+.code{background:var(--code);color:#d7e2ec;border-radius:6px;font-size:13.5px;line-height:1.65;padding:14px 0;margin:0}
+.code .ln{display:grid;grid-template-columns:3.4em minmax(0,1fr)}
+.code .ln>span:first-child{color:#5d7488;text-align:right;padding-right:14px;user-select:none}
+.code .ln>span:last-child{white-space:pre;padding-right:16px}
+.k{color:#ff8a7a}.s{color:#a5d98b}.c{color:#7f95a8;font-style:italic}.f{color:#7fc4ff}.h{color:#ffd479}.m{color:#e1b3ff}.num{color:#f6b26b}.r{color:#8fe3d6}
+.copy{min-height:36px;padding:0 14px;border-radius:5px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 13px "Noto Sans JP",sans-serif;cursor:pointer}
+.copy:hover{border-color:var(--blue)}
+a.dlf{display:inline-flex;align-items:center;text-decoration:none}
+.dl{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:6px;background:var(--blue);color:#fff;font-weight:700;text-decoration:none}
+.dl:hover{background:#234d70}
+
+/* paper output */
+.paper{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:10px;box-shadow:0 6px 20px rgba(20,32,43,.08)}
+.paper img{display:block;width:100%;height:auto;cursor:zoom-in}
+.pages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+@media(max-width:700px){.pages,.steps{grid-template-columns:minmax(0,1fr)}}
+.pages figure{margin:0}.pages figcaption{font-size:14px;color:var(--sub);margin-top:8px}
+
+.cmd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:8px}
+@media(max-width:800px){.cmd{grid-template-columns:minmax(0,1fr)}}
+.cmd div{border-top:3px solid var(--blue);padding-top:12px}
+.cmd b{display:block;margin-bottom:4px}
+.cmd pre{background:var(--code);color:#d7e2ec;padding:10px 14px;border-radius:5px;font-size:13.5px;margin:8px 0 0}
+.cmd p{margin:0;font-size:15px;color:var(--sub)}
+
+#full .code{max-height:none}
+footer{background:var(--deep);color:#fff;padding-block:28px;font-size:14px}
+footer p{margin:0;opacity:.85}
+
+dialog{border:0;padding:0;max-width:96vw;max-height:94vh;background:#fff;border-radius:6px}
+dialog::backdrop{background:rgba(10,20,30,.75)}
+dialog img{display:block;max-width:96vw;max-height:94vh;height:auto;width:auto}
+dialog button{position:absolute;top:8px;right:8px;min-width:44px;min-height:44px;border-radius:50%;border:0;background:#14202b;color:#fff;font-size:20px;cursor:pointer}
+
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){body{font-size:16px}.code{font-size:12.5px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hero">
+    <div>
+      <p class="kicker">Typst まとめ ── 計算する文書</p>
+      <h1>Typst で計算して、<br>そのまま紙面に書く</h1>
+      <p class="lead">フィボナッチ数列を Typst のコードで計算し、その結果を表・本文・図として A4 の紙面に流し込む教材です。ソース全文を、部分ごとに実際の出力と並べて解説します。</p>
+      <ul class="facts">
+        <li><b>2</b><span>A4 ページ</span></li>
+        <li><b id="lines">276</b><span>行の Typst ソース</span></li>
+        <li><b>0</b><span>個の手入力した数値</span></li>
+      </ul>
+      <div class="btns">
+        <a class="btn pri" href="fibonacci.pdf" download>PDF をダウンロード</a>
+        <a class="btn sec" href="#walk">ソースを部分ごとに読む</a>
+        <a class="btn sec" href="fibonacci.typ" download>.typ をダウンロード</a>
+      </div>
+    </div>
+    <div class="art">
+      <svg id="spiral" viewBox="0 0 89 55" role="img" aria-label="一辺がフィボナッチ数の正方形を渦状に並べ、四分円で黄金らせんを描いた図"></svg>
+      <p>フィボナッチ・タイリング。紙面の第 6 節で Typst が描いた図と同じ手順を、このページでは JavaScript で描いています。</p>
+    </div>
+  </div>
+</header>
+
+<nav><div class="wrap scroll">
+  <a href="#idea">仕組み</a><a href="#p1">1 体裁</a><a href="#p2">2 部品</a><a href="#p3">3 定義</a><a href="#p4">4 再帰</a><a href="#p5">5 ループと表</a><a href="#p6">6 黄金比</a><a href="#p7">7 性質の検証</a><a href="#p8">8 タイリング</a><a href="#pages">完成紙面</a><a href="#full">ソース全文</a><a href="#compile">コンパイル</a>
+</div></nav>
+
+<main>
+<section id="idea"><div class="wrap">
+  <h2>コードを「見せる」ことと「動かす」ことを、同じ文字列でやる</h2>
+  <p class="intro">この教材の中心は 3 行のパターンです。紙面に載せるコードを変数に入れ、それを表示にも実行にも使います。だから、紙面に載っているコードと実際に動いたコードが食い違うことはありません。</p>
+  <div class="steps">
+    <div class="step"><span class="n">1</span><b>コードを raw ブロックで変数に入れる</b>
+<pre>#let src = ```typc
+range(1, 16).map(fib)
+```</pre></div>
+    <div class="step"><span class="n">2</span><b>表示と実行の両方に使う</b>
+<pre>#codebox(src)          // 表示
+#let v = eval(src.text) // 実行</pre></div>
+    <div class="step"><span class="n">3</span><b>結果を表・本文・図に流し込む</b>
+<pre>#table(..cells)
+$F_(30) = #fmt(F(30))$</pre></div>
+  </div>
+</div></section>
+
+<section id="walk" style="padding-top:0"><div class="wrap" id="parts"></div></section>
+
+<section id="pages"><div class="wrap">
+  <h2>完成した A4 紙面</h2>
+  <p class="intro">上のソースを <code>typst compile</code> すると、この 2 ページになります。画像をクリックすると拡大します。</p>
+  <p style="margin:-8px 0 28px"><a class="dl" href="fibonacci.pdf" download>PDF をダウンロード（A4・2 ページ）</a></p>
+  <div class="pages">
+    <figure><div class="paper"><img src="page1.png" alt="完成紙面の1ページ目" loading="lazy" tabindex="0"></div><figcaption>1 ページ目：文法一覧、定義、再帰、ループと 60 項の表</figcaption></figure>
+    <figure><div class="paper"><img src="page2.png" alt="完成紙面の2ページ目" loading="lazy" tabindex="0"></div><figcaption>2 ページ目：黄金比への収束、性質の検証、タイリング</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="full"><div class="wrap">
+  <h2>ソース全文 <span class="mono" style="font-size:.55em;color:var(--sub);font-weight:400">fibonacci.typ</span></h2>
+  <p class="intro">このファイル 1 つで、上の 2 ページがすべてできます。コピーして <code>fibonacci.typ</code> として保存し、コンパイルしてください。</p>
+  <div class="label"><span id="fullinfo"></span><span style="display:flex;gap:8px;flex-wrap:wrap"><a class="copy dlf" href="fibonacci.typ" download>ファイルをダウンロード</a><button class="copy" data-copy="all">全文をコピー</button></span></div>
+  <pre class="code" id="fullcode"></pre>
+</div></section>
+
+<section id="compile"><div class="wrap">
+  <h2>手元で動かす</h2>
+  <div class="cmd">
+    <div><b>PDF を作る</b><p>ファイルと同じフォルダで実行します。</p><pre>typst compile fibonacci.typ</pre></div>
+    <div><b>保存するたびに自動で更新</b><p>授業中にコードを書き換えて見せるときに便利です。</p><pre>typst watch fibonacci.typ</pre></div>
+    <div><b>フォントを環境に合わせる</b><p>17 行目のフォント名は macOS 用です。Windows なら "Yu Gothic"、Linux なら "Noto Sans CJK JP" などに変えます。</p><pre>typst fonts | grep -i gothic</pre></div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap"><p>Typst 0.15 で動作を確認したソースです。数値・表・図はすべてコンパイル時に計算されています。 ソースと PDF は GitHub に置いています：<a href="https://github.com/shimizudan/typst-fibonacci">github.com/shimizudan/typst-fibonacci</a></p></div></footer>
+
+<dialog id="lb"><button type="button" aria-label="閉じる">×</button><img alt=""></dialog>
+
+<script type="text/plain" id="src">
+// ============================================================
+//  Typst で計算して，そのまま書類に書く ── フィボナッチ数列
+//  コンパイル:  typst compile fibonacci.typ
+// ============================================================
+
+#let accent = rgb("#2c5f8a")
+#let codebg = rgb("#f5f7fa")
+#let outbg  = rgb("#eef6ee")
+
+#set page(
+  paper: "a4",
+  margin: (x: 17mm, top: 16mm, bottom: 16mm),
+  footer: context align(center, text(8pt, luma(120))[
+    Typst のコードで計算した結果を紙面に流し込む ── #counter(page).display("1 / 1", both: true)
+  ]),
+)
+#set text(font: "Hiragino Kaku Gothic ProN", size: 9.5pt, lang: "ja")
+#set par(justify: true, leading: 0.75em)
+#show raw: set text(font: ("Menlo", "Hiragino Kaku Gothic ProN"), size: 8.3pt)
+#show heading.where(level: 1): it => block(above: 1.3em, below: 0.7em)[
+  #box(fill: accent, inset: (x: 5pt, y: 3pt), radius: 2pt,
+    text(white, weight: "bold", size: 10.5pt, counter(heading).display()))
+  #h(4pt) #text(accent, weight: "bold", size: 11.5pt, it.body)
+]
+#set heading(numbering: "1")
+
+// ---------- 紙面用の小道具 ----------
+// コード枠
+#let codebox(src, label: "コード") = block(
+  width: 100%, fill: codebg, stroke: (left: 2.5pt + accent),
+  inset: (x: 8pt, y: 7pt), radius: (right: 3pt), breakable: false,
+)[#text(7pt, accent, weight: "bold", label) \ #src]
+// 実行結果枠
+#let outbox(body) = block(
+  width: 100%, fill: outbg, stroke: (left: 2.5pt + rgb("#3a8a4a")),
+  inset: (x: 8pt, y: 7pt), radius: (right: 3pt), breakable: false,
+)[#text(7pt, rgb("#3a8a4a"), weight: "bold", "実行結果（コンパイル時に計算）") \ #body]
+
+// 3桁区切り
+#let fmt(n) = {
+  let s = str(n)
+  let L = s.len()
+  let out = ""
+  for (i, ch) in s.clusters().enumerate() {
+    if i > 0 and calc.rem(L - i, 3) == 0 { out += "," }
+    out += ch
+  }
+  out
+}
+// 指数表記  1.23 × 10^-5
+#let sci(x, d: 2) = {
+  if x == 0 { return $0$ }
+  let e = calc.floor(calc.log(x, base: 10))
+  let m = calc.round(x / calc.pow(10.0, e), digits: d)
+  $#m times 10^(#e)$
+}
+#let ok(b) = if b { text(rgb("#2a7a3a"), weight: "bold")[✓ 成立] } else { text(red, weight: "bold")[✗ 不成立] }
+
+// ============================================================
+//  タイトル
+// ============================================================
+#block(width: 100%, inset: (bottom: 6pt), stroke: (bottom: 1.2pt + accent))[
+  #text(8.5pt, luma(100))[Typst まとめ ── 計算する文書]
+  #v(-4pt)
+  #text(17pt, weight: "bold")[フィボナッチ数列を Typst で計算して書く]
+]
+#v(2pt)
+Typst は「組版ソフト」であると同時に，変数・関数・ループを持つ*プログラミング言語*でもあります。
+本資料の数値・表・図は，手で打ち込んだものではなく，*すべてコンパイル時に Typst のコードで計算*したものです。
+コードを書き換えれば紙面の数値も自動で変わります。
+
+#block(fill: codebg, inset: (x: 9pt, y: 7pt), radius: 3pt, width: 100%)[
+  #text(weight: "bold", fill: accent)[この資料で使う Typst の文法]
+  #set text(8.3pt)
+  #columns(2, gutter: 10pt)[
+    - `#let x = ...` / `#let f(n) = ...` ── 変数・関数の定義
+    - `range(a, b).map(f)` ── 配列をつくって変換
+    - `for ... in ...` と `arr.push(x)` ── ループ
+    #colbreak()
+    - `eval(src.text, scope: (...))` ── 表示したコードを実行
+    - `table(..cells)` ── 計算結果の配列を表に流し込む
+    - `place` と `box(clip: true)` ── 座標を計算して図を描く
+  ]
+]
+
+= フィボナッチ数列とは
+
+$ F_1 = F_2 = 1, quad F_(n+2) = F_(n+1) + F_n quad (n >= 1) $
+
+前の 2 項を足して次の項をつくる数列です。この定義をそのまま Typst の関数にします。
+
+= 再帰で書く ── 定義をそのままコードに
+
+// 表示するコードと実行するコードを「同じ文字列」にするため，
+// raw ブロックを変数に入れて，表示（codebox）と実行（eval）の両方に使う。
+#let src-rec = ```typc
+let fib(n) = {
+  if n <= 2 { 1 } else { fib(n - 1) + fib(n - 2) }
+}
+range(1, 16).map(fib)  // F_1〜F_15
+```
+#let fibs-rec = eval(src-rec.text)
+
+#grid(columns: (1.5fr, 1fr), gutter: 8pt,
+  codebox(src-rec),
+  outbox[#fibs-rec.map(str).join(", ")],
+)
+
+`let fib(n) = ...` で関数を定義し，関数の中で自分自身 `fib` を呼んでいます（*再帰*）。
+ただし $F_n$ を求めるのに $F_(n-1)$ と $F_(n-2)$ を別々に計算し直すため，呼び出し回数は $F_n$ 程度に爆発します。
+大きな $n$ には次のループ版を使います。
+
+= ループで書く ── 速くて大きな項まで計算できる
+
+#let src-loop = ```typc
+let fib-list(n) = {
+  let (a, b) = (1, 1)
+  let out = ()
+  for _ in range(n) {
+    out.push(a)
+    (a, b) = (b, a + b)
+  }
+  out
+}
+fib-list(60)
+```
+#let fibs = eval(src-loop.text)
+#let F(n) = fibs.at(n - 1)   // 以下，F(n) で第 n 項を参照する
+
+#grid(columns: (0.62fr, 1.7fr), gutter: 8pt,
+  codebox(src-loop),
+  {
+    // 計算結果の配列から表を組み立てる（15行 × 4組）
+    let rows = 15
+    let cols = 4
+    let cells = ()
+    for r in range(rows) {
+      for c in range(cols) {
+        let n = c * rows + r + 1
+        cells.push(text(fill: accent, weight: "bold", str(n)))
+        cells.push(fmt(F(n)))
+      }
+    }
+    outbox(align(center, text(7.4pt, table(
+      columns: (auto, auto) * cols,
+      align: (left, right) * cols,
+      stroke: none,
+      inset: (x: 4pt, y: 1.6pt),
+      fill: (x, y) => if calc.odd(calc.quo(x, 2)) { rgb("#e1efe2") },
+      table.header(..range(cols).map(_ => (text(7pt)[$n$], text(7pt)[$F_n$])).flatten()),
+      ..cells,
+    ))))
+  },
+)
+
+本文中にも計算結果をそのまま書けます。たとえば `#fmt(F(30))` と書けば
+「$F_(30) = #fmt(F(30))$」，`#fmt(F(60))` と書けば「$F_(60) = #fmt(F(60))$」と表示されます。
+$F_(60)$ は #str(F(60)).len() 桁の数です。
+
+= 隣り合う項の比は黄金比に近づく
+
+#let src-ratio = ```typc
+let phi = (1 + calc.sqrt(5)) / 2
+range(1, 21).map(n => {
+  let r = F(n + 1) / F(n)
+  (n: n, r: r, err: calc.abs(r - phi))
+})
+```
+// F（第 n 項を返す関数）を scope で eval の中に渡す
+#let ratios = eval(src-ratio.text, scope: (F: F))
+#let golden = (1 + calc.sqrt(5)) / 2   // 数式中の phi と衝突しないよう別名に
+
+#grid(columns: (1fr, 1fr), gutter: 8pt,
+  [
+    #codebox(src-ratio)
+    #v(2pt)
+    黄金比 $phi = (1 + sqrt(5)) / 2 = #calc.round(golden, digits: 12) dots$
+
+    比 $F_(n+1) / F_n$ と $phi$ の差は，$n$ が 1 増えるごとに約 $1 / phi^2 approx #calc.round(1 / (golden * golden), digits: 3)$ 倍に縮みます。
+    $n = 20$ ではすでに #sci(ratios.last().err) です。
+    `eval(..., scope: (F: F))` で，前の節で作った関数 `F` を渡しています。
+  ],
+  outbox(text(8pt, table(
+    columns: (auto, 1fr, auto),
+    align: (right, left, right),
+    stroke: none,
+    inset: (x: 4pt, y: 1.9pt),
+    table.hline(stroke: 0.5pt),
+    table.header([$n$], [$F_(n+1) slash F_n$], [$|F_(n+1) slash F_n - phi|$]),
+    table.hline(stroke: 0.5pt),
+    ..ratios.map(x => (
+      str(x.n),
+      raw(str(calc.round(x.r, digits: 10))),
+      sci(x.err),
+    )).flatten(),
+    table.hline(stroke: 0.5pt),
+  ))),
+)
+
+= 性質をコードで確かめる
+
+#let src-check = ```typc
+let ns = range(1, 31)                      // n = 1, ..., 30
+let S(n, f) = range(1, n + 1).map(f).sum() // f(1) + ... + f(n)
+(
+  sum:     ns.all(n => S(n, F) == F(n + 2) - 1),
+  square:  ns.all(n => S(n, k => F(k) * F(k)) == F(n) * F(n + 1)),
+  cassini: ns.slice(1).all(n => F(n - 1) * F(n + 1) - F(n) * F(n) == calc.pow(-1, n)),
+  gcd:     ns.all(m => ns.all(n => calc.gcd(F(m), F(n)) == F(calc.gcd(m, n)))),
+  binet:   range(1, 61).all(n => calc.round(calc.pow(phi, n) / calc.sqrt(5)) == F(n)),
+  even:    range(1, 61).all(n => calc.even(F(n)) == (calc.rem(n, 3) == 0)),
+)
+```
+#let chk = eval(src-check.text, scope: (F: F, phi: golden))
+
+#codebox(src-check, label: "コード（各性質を true / false で返す）")
+#v(2pt)
+#table(
+  columns: (auto, 1fr, auto, auto),
+  align: (center + horizon, left + horizon, center + horizon, center + horizon),
+  stroke: (x, y) => (bottom: if y == 0 { 0.8pt + accent } else { 0.4pt + luma(200) }),
+  inset: (x: 6pt, y: 4.5pt),
+  table.header([*名前*], [*性質*], [*確かめた範囲*], [*結果*]),
+  [和], $F_1 + F_2 + dots.c + F_n = F_(n+2) - 1$, $1 <= n <= 30$, ok(chk.sum),
+  [平方和], $F_1^2 + F_2^2 + dots.c + F_n^2 = F_n F_(n+1)$, $1 <= n <= 30$, ok(chk.square),
+  [カッシーニ], $F_(n-1) F_(n+1) - F_n^2 = (-1)^n$, $2 <= n <= 30$, ok(chk.cassini),
+  [最大公約数], $gcd(F_m, F_n) = F_(gcd(m, n))$, $1 <= m, n <= 30$, ok(chk.gcd),
+  [ビネの公式], $F_n = "round"(phi^n / sqrt(5))$, $1 <= n <= 60$, ok(chk.binet),
+  [偶奇], $F_n "が偶数" <==> 3 | n$, $1 <= n <= 60$, ok(chk.even),
+)
+「結果」欄は手で書いたものではなく，上のコードが返した `true` / `false` を `ok()` 関数で記号にしたものです。
+
+#v(-0.4em)
+= コードで描く ── フィボナッチ・タイリング
+
+#let spiral(count, u) = {
+  // 正方形を 上→右→下→左 の順に，それまでの外接長方形に貼り付けていく
+  let (x0, y0, x1, y1) = (0, 0, 1, 1)
+  let sq = ((x: 0, y: 0, s: 1, d: 0),)
+  for k in range(2, count + 1) {
+    let s = F(k)
+    let d = calc.rem(k - 1, 4)           // 0:上 1:右 2:下 3:左
+    let (x, y) = if d == 1 { (x1, y0) } else if d == 2 { (x0, y1) }
+                 else if d == 3 { (x0 - s, y0) } else { (x0, y0 - s) }
+    sq.push((x: x, y: y, s: s, d: d))
+    (x0, y0, x1, y1) = (calc.min(x0, x), calc.min(y0, y), calc.max(x1, x + s), calc.max(y1, y + s))
+  }
+  let palette = (rgb("#dbe8f4"), rgb("#f6e3c9"), rgb("#dff0dc"), rgb("#f2dbe4"))
+  box(width: (x1 - x0) * u, height: (y1 - y0) * u, {
+    for (i, q) in sq.enumerate() {
+      let w = q.s * u
+      // 弧の中心となる角（正方形内の座標）
+      let (cx, cy) = ((w, w), (0pt, w), (0pt, 0pt), (w, 0pt)).at(q.d)
+      place(dx: (q.x - x0) * u, dy: (q.y - y0) * u,
+        box(width: w, height: w, clip: true, stroke: 0.5pt + luma(90),
+            fill: palette.at(calc.rem(i, 4)), {
+          place(dx: cx - w, dy: cy - w, circle(radius: w, stroke: 1.4pt + rgb("#c0392b")))
+          if q.s >= 3 { place(center + horizon, text(calc.min(6pt + q.s * 0.9pt, 16pt), luma(60), str(q.s))) }
+        }))
+    }
+  })
+}
+
+#grid(columns: (auto, 1fr), gutter: 14pt,
+  spiral(10, 0.7mm),
+  [
+    一辺が $F_1, F_2, dots, F_(10)$ の正方形を，渦を巻くように貼り合わせた図です。
+    正方形の位置も大きさも，第 3 節で計算した配列 `fibs` から関数 `spiral` が求めています。
+
+    各正方形に四分円を描くと，黄金らせんに近い曲線になります。
+    外枠の長方形の縦横比は $F_(11) : F_(10) = #F(11) : #F(10)$ で，
+    これは $#calc.round(F(11) / F(10), digits: 5) approx phi$ です。
+
+  ],
+)
+</script>
+<script>
+{
+const SRC = document.getElementById('src').textContent.replace(/^\n/, '').replace(/\n$/, '');
+const LINES = SRC.split('\n');
+
+const PARTS = [
+ {id:'p1', a:1, b:25, t:'ページ全体の体裁は #set と #show で一度に決める', img:null,
+  pts:[
+  '<code>#let accent = rgb("#2c5f8a")</code>：色を変数にしておくと、見出し・枠・表で同じ色を使い回せます。',
+  '<code>#set page(...)</code>：用紙 A4、余白、フッターを指定します。フッターの <code>context</code> と <code>counter(page).display("1 / 1", both: true)</code> で「1 / 2」形式のページ番号になります。',
+  '<code>#set text(font: ..., lang: "ja")</code>：本文の日本語フォントです。<code>#show raw: set text(...)</code> でコード部分だけ等幅フォントにします。',
+  '<code>#show heading.where(level: 1): it =&gt; ...</code>：見出しを「番号の箱＋青い文字」に作り替えます。<code>it.body</code> が見出しの文字、<code>counter(heading).display()</code> が番号です。']},
+ {id:'p2', a:27, b:57, t:'紙面の部品を関数にしておく', img:null,
+  pts:[
+  '<code>codebox</code> と <code>outbox</code>：背景色と左の罫線を持つ <code>block</code>。コード枠と実行結果枠の見た目をここで 1 回だけ決めます。<code>breakable: false</code> で枠の途中で改ページしません。',
+  '<code>fmt(n)</code>：数を文字列にして 1 文字ずつ見ていき、右から 3 桁ごとにカンマを入れます。<code>s.clusters().enumerate()</code> で（番号, 文字）の組が順に取れます。',
+  '<code>sci(x)</code>：誤差を「9.77 × 10<sup>−9</sup>」の形にします。数式 <code>$#m times 10^(#e)$</code> のように、数式の中に <code>#変数</code> で計算値を埋め込めます。',
+  '<code>ok(b)</code>：<code>true</code> / <code>false</code> を、色付きの「✓ 成立」「✗ 不成立」に変えます。']},
+ {id:'p3', a:59, b:90, t:'タイトル・文法一覧・定義は、普通のマークアップで書く', img:'out-intro.png',
+  pts:[
+  '<code>*...*</code> で太字、行頭の <code>- </code> で箇条書き、<code>#columns(2)[...]</code> と <code>#colbreak()</code> で 2 段組です。',
+  '<code>$ ... $</code> の内側の両端に空白を入れると、別行立ての数式になります。添字が 2 文字以上なら <code>F_(n+2)</code> のように括弧でまとめます。<code>quad</code> は空白です。']},
+ {id:'p4', a:92, b:111, t:'再帰：表示するコードと実行するコードを同じ文字列にする', img:'out-rec.png',
+  pts:[
+  '<code>```typc ... ```</code> はコードを表す raw 要素です。変数 <code>src-rec</code> に入れておくと、<code>codebox(src-rec)</code> で表示でき、<code>src-rec.text</code> で中身の文字列が取り出せます。',
+  '<code>eval(src-rec.text)</code> は文字列を Typst のコードとして実行します。最後の式 <code>range(1, 16).map(fib)</code> の値、つまり配列が返ってきます。',
+  '<code>fibs-rec.map(str).join(", ")</code> で、配列をカンマ区切りの文字列にして実行結果枠に入れています。',
+  '関数の中で自分自身を呼ぶ<b>再帰</b>は定義そのままで分かりやすいのですが、同じ項を何度も計算し直すので、大きな n には向きません。']},
+ {id:'p5', a:113, b:158, t:'ループで 60 項。結果の配列から表を組み立てる', img:'out-loop.png',
+  pts:[
+  '<code>let (a, b) = (1, 1)</code> は分割代入です。<code>(a, b) = (b, a + b)</code> で 2 つの変数を同時に 1 つ先へ進めます。',
+  '<code>out.push(a)</code> で配列に追加します。関数の最後に書いた <code>out</code> が戻り値です。',
+  '<code>#let F(n) = fibs.at(n - 1)</code>：配列の番号は 0 から始まるので、数学の番号 F<sub>1</sub>, F<sub>2</sub>, … に合わせる関数を作っておきます。以降の節はすべてこの <code>F</code> を使います。',
+  '表は、<code>cells</code> に「番号」と「値」を交互に <code>push</code> して作り、<code>table(..cells)</code> で渡しています。<code>..</code> は配列を引数として展開する記号です。<code>fill: (x, y) =&gt; ...</code> で、列ごとの背景色を関数で決めています。',
+  '本文の中でも <code>#fmt(F(30))</code> と書くだけで、計算結果が文章に入ります。「13 桁」も <code>#str(F(60)).len()</code> で数えた値です。']},
+ {id:'p6', a:160, b:198, t:'eval の中に外の関数を渡す：scope', img:'out-ratio.png',
+  pts:[
+  '<code>eval</code> の中は独立した世界なので、外で作った <code>F</code> はそのままでは見えません。<code>eval(..., scope: (F: F))</code> で中に渡します。',
+  '各項の結果を <code>(n: n, r: r, err: ...)</code> という辞書にして配列で返しています。表を作るときは <code>x.n</code>、<code>x.r</code>、<code>x.err</code> で取り出します。',
+  '<b>注意</b>：文書側で <code>#let phi = ...</code> と定義すると、数式の中の <code>phi</code>（記号 φ）がその数値に置き換わってしまいます。そのため、文書側の変数名は <code>golden</code> にしています。',
+  '本文の「n = 20 ではすでに 9.77 × 10<sup>−9</sup>」は、<code>sci(ratios.last().err)</code> で表の最後の行から取った値です。']},
+ {id:'p7', a:200, b:231, t:'性質が成り立つかをコードで判定し、表に書く', img:'out-check.png',
+  pts:[
+  '<code>arr.all(f)</code> は、配列のすべての要素で条件が成り立てば <code>true</code> を返します。二重の <code>all</code> で m と n の全組合せを調べています。',
+  '戻り値は <code>(sum: true, square: true, ...)</code> という辞書です。表では <code>ok(chk.sum)</code> のように取り出して記号に変えます。誤った式を書けば「✗ 不成立」と表示されます。',
+  '<code>calc.gcd</code>、<code>calc.pow</code>、<code>calc.round</code> などの計算関数が使えます。ビネの公式は小数で計算するので、誤差が問題にならない n ≤ 60 の範囲で確かめています。',
+  '<code>stroke: (x, y) =&gt; ...</code> で、見出し行の下だけ濃い線にしています。']},
+ {id:'p8', a:233, b:275, t:'座標を計算して図を描く：フィボナッチ・タイリング', img:'out-spiral.png',
+  pts:[
+  '正方形を「上 → 右 → 下 → 左」の順に、それまでに並べた正方形全体を囲む長方形（外接長方形）の辺に貼っていきます。向きは <code>d = calc.rem(k - 1, 4)</code> で決まります。',
+  '各正方形を <code>box(clip: true)</code> にし、その角を中心に半径＝一辺の円を置きます。はみ出た部分が切り取られて四分円になり、つなげると黄金らせんに近い曲線になります。',
+  '<code>place(dx: ..., dy: ...)</code> で、計算した座標に正方形を置いています。',
+  '本文の比 89 : 55 も <code>#F(11) : #F(10)</code> と書いて計算させています。']},
+];
+
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const KW = new Set(['let','set','show','if','else','for','in','return','context','and','or','not','none','true','false','while','break','import','include']);
+const RE = /(\/\/[^\n]*)|("(?:\\.|[^"\\])*")|(```\w*)|(\$[^$\n]*\$)|(#?[A-Za-z_][\w-]*(?:\.[A-Za-z_][\w-]*)*)|(\d+(?:\.\d+)?(?:pt|mm|em|fr|%)?)/g;
+function hl(line){
+  let out = '', last = 0;
+  line.replace(RE, (m, c, s, r, math, id, num, i) => {
+    out += esc(line.slice(last, i)); last = i + m.length;
+    if (c) out += `<span class="c">${esc(c)}</span>`;
+    else if (s) out += `<span class="s">${esc(s)}</span>`;
+    else if (r) out += `<span class="r">${esc(r)}</span>`;
+    else if (math) out += `<span class="m">${esc(math)}</span>`;
+    else if (id) {
+      const bare = id.replace(/^#/, '');
+      const next = line[i + m.length];
+      if (KW.has(bare)) out += `<span class="k">${esc(id)}</span>`;
+      else if (next === '(' || next === '[') out += `<span class="f">${esc(id)}</span>`;
+      else if (id[0] === '#') out += `<span class="h">${esc(id)}</span>`;
+      else out += esc(id);
+    }
+    else if (num) out += `<span class="num">${esc(num)}</span>`;
+    return m;
+  });
+  return out + esc(line.slice(last));
+}
+const block = (a, b) => LINES.slice(a - 1, b).map((l, k) =>
+  `<div class="ln"><span>${a + k}</span><span>${hl(l) || ' '}</span></div>`).join('');
+
+document.getElementById('parts').innerHTML = PARTS.map((p, i) => `
+  <article class="part" id="${p.id}">
+    <span class="tag">${i + 1}<i>${p.a}〜${p.b} 行目</i></span>
+    <h3>${p.t}</h3>
+    <ul>${p.pts.map(x => `<li>${x}</li>`).join('')}</ul>
+    <div class="pair">
+      <div><div class="label"><span>Typst ソース</span><button class="copy" data-copy="${i}">コピー</button></div>
+        <pre class="code">${block(p.a, p.b)}</pre></div>
+      ${p.img ? `<div><div class="label"><span>この部分の出力（実際の PDF から切り出し）</span></div>
+        <div class="paper"><img src="${p.img}" alt="${p.t} の出力" loading="lazy" tabindex="0"></div></div>` : ''}
+    </div>
+  </article>`).join('');
+
+document.getElementById('fullcode').innerHTML = block(1, LINES.length);
+document.getElementById('fullinfo').textContent = `${LINES.length} 行`;
+document.getElementById('lines').textContent = LINES.length;
+
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.copy');
+  if (!btn) return;
+  const k = btn.dataset.copy;
+  const text = k === 'all' ? SRC : LINES.slice(PARTS[k].a - 1, PARTS[k].b).join('\n');
+  const old = btn.textContent;
+  navigator.clipboard.writeText(text)
+    .then(() => { btn.textContent = 'コピーしました'; })
+    .catch(() => { btn.textContent = 'コピーできませんでした'; })
+    .finally(() => setTimeout(() => { btn.textContent = old; }, 1600));
+});
+
+const lb = document.getElementById('lb'), lbImg = lb.querySelector('img');
+const openImg = img => { lbImg.src = img.src; lbImg.alt = img.alt; lb.showModal(); };
+document.addEventListener('click', e => { const im = e.target.closest('.paper img'); if (im) openImg(im); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.paper img')) openImg(e.target); });
+lb.addEventListener('click', e => { if (e.target !== lbImg) lb.close(); });
+
+// hero: same algorithm as spiral() in the Typst source
+const F = [1, 1]; while (F.length < 10) F.push(F.at(-1) + F.at(-2));
+let x0 = 0, y0 = 0, x1 = 1, y1 = 1;
+const sq = [{x: 0, y: 0, s: 1, d: 0}];
+for (let k = 2; k <= 10; k++) {
+  const s = F[k - 1], d = (k - 1) % 4;
+  const [x, y] = d === 1 ? [x1, y0] : d === 2 ? [x0, y1] : d === 3 ? [x0 - s, y0] : [x0, y0 - s];
+  sq.push({x, y, s, d});
+  x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + s); y1 = Math.max(y1, y + s);
+}
+const pal = ['#dbe8f4', '#f6e3c9', '#dff0dc', '#f2dbe4'];
+const svg = document.getElementById('spiral');
+svg.setAttribute('viewBox', `0 0 ${x1 - x0} ${y1 - y0}`);
+svg.innerHTML = '<defs>' + sq.map((q, i) =>
+  `<clipPath id="c${i}"><rect x="${q.x - x0}" y="${q.y - y0}" width="${q.s}" height="${q.s}"/></clipPath>`).join('') + '</defs>' +
+  sq.map((q, i) => {
+    const X = q.x - x0, Y = q.y - y0;
+    const [cx, cy] = [[q.s, q.s], [0, q.s], [0, 0], [q.s, 0]][q.d];
+    return `<rect x="${X}" y="${Y}" width="${q.s}" height="${q.s}" fill="${pal[i % 4]}" stroke="#5a5a5a" stroke-width=".25"/>` +
+      `<circle cx="${X + cx}" cy="${Y + cy}" r="${q.s}" fill="none" stroke="#c0392b" stroke-width=".7" clip-path="url(#c${i})"/>` +
+      (q.s >= 3 ? `<text x="${X + q.s / 2}" y="${Y + q.s / 2}" font-size="${Math.min(2 + q.s * .28, 9)}" text-anchor="middle" dominant-baseline="central" fill="#3c4650" font-family="Noto Sans JP, sans-serif">${q.s}</text>` : '');
+  }).join('');
+}
+</script>
+</body>
+</html>
